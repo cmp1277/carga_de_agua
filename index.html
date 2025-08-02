@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Registro de Cargas de Agua</title>
+    <script src="https://cdn.tailwindcss.com" defer></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+
+    <style>
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background-image: linear-gradient(170deg, #eef6ff 0%, #dbeafe 100%); }
+        .loading-spinner { display: none; border: 3px solid rgba(255,255,255,0.3); border-left-color: #fff; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .f-submit.loading .loading-spinner { display: block; }
+        .f-submit.loading span { display: none; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <main class="w-full max-w-4xl">
+        <section class="bg-white/80 backdrop-blur-sm rounded-lg shadow-2xl p-6 md:p-8">
+            <div class="flex items-center gap-4 mb-6 pb-4 border-b">
+                <img src="logo.png" alt="Logo" style="height: 50px;">
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-800">Registro de Carga de Agua</h1>
+            </div>
+            
+            <form id="water-load-form" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div><label for="driver-name" class="block text-sm font-medium text-gray-700">Conductor</label><input type="text" id="driver-name" required class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
+                <div><label for="plate-number" class="block text-sm font-medium text-gray-700">Placa</label><input type="text" id="plate-number" required class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
+                <div><label for="initial-reading" class="block text-sm font-medium text-gray-700">Lectura Inicial (m³)</label><input type="number" id="initial-reading" min="0" step="0.01" required class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
+                <div><label for="final-reading" class="block text-sm font-medium text-gray-700">Lectura Final (m³)</label><input type="number" id="final-reading" min="0" step="0.01" required class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
+                <div><label for="calculated-volume" class="block text-sm font-medium text-gray-700">Volumen Calculado</label><input type="text" id="calculated-volume" class="mt-1 w-full px-3 py-2 border bg-gray-100 border-gray-300 rounded-md shadow-sm font-bold" readonly></div>
+                <div><label for="company-type" class="block text-sm font-medium text-gray-700">Tipo de Empresa</label><select id="company-type" required class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="" disabled selected>Seleccione</option><option value="Gobierno Nacional">Gobierno Nacional</option><option value="Gobierno Departamental">Gobierno Departamental</option><option value="Gobierno Municipal">Gobierno Municipal</option><option value="Bomberos">Bomberos</option><option value="Ayuda Comunitaria">Ayuda Comunitaria</option><option value="Particular">Particular</option></select></div>
+                <div><label for="company-name" class="block text-sm font-medium text-gray-700">Nombre Empresa/Entidad</label><input type="text" id="company-name" required class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ej: Constructora Andina"></div>
+                <div><label for="employee-code" class="block text-sm font-medium text-gray-700">Código de Funcionario</label><input type="text" id="employee-code" required class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ej: 1277"></div>
+                <div class="lg:col-span-3"><label for="characteristics" class="block text-sm font-medium text-gray-700">Características / Observaciones</label><textarea id="characteristics" rows="1" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea></div>
+                <div><label for="ebap" class="block text-sm font-medium text-gray-700">EBAP</label><select id="ebap" required class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="" disabled selected>Seleccione</option><option value="Norte">Norte</option><option value="Sur">Sur</option><option value="Este">Este</option><option value="Sudoeste">Sudoeste</option></select></div>
+                
+                <div class="lg:col-span-4 flex justify-end mt-4">
+                    <button type="submit" id="submit-button" class="f-submit w-full sm:w-auto flex items-center justify-center px-6 py-3 bg-blue-600 text-white font-bold rounded-md shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transform hover:scale-105 transition duration-300 disabled:opacity-70 disabled:scale-100">
+                        <div class="loading-spinner"></div>
+                        <span><i class="fas fa-database mr-2"></i>Guardar Registro</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('water-load-form');
+            const initialReadingInput = document.getElementById('initial-reading');
+            const finalReadingInput = document.getElementById('final-reading');
+            const calculatedVolumeInput = document.getElementById('calculated-volume');
+            const submitButton = document.getElementById('submit-button');
+
+            // --- URL de tu API de Google Apps Script ---
+            // REEMPLAZA ESTA URL POR LA URL DE TU SCRIPT DESPLEGADO
+            const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwWyPif-nFrlAAVVXb82O9ZolxJwzr5DgpyY6LtvpXK7TJp8_GxBBftnAXDz5UpZZesqQ/exec";
+
+            const updateCalculatedVolume = () => {
+                const initial = parseFloat(initialReadingInput.value) || 0;
+                const final = parseFloat(finalReadingInput.value) || 0;
+                calculatedVolumeInput.classList.remove('text-red-500');
+                if (final < initial) {
+                    calculatedVolumeInput.value = 'Error';
+                    calculatedVolumeInput.classList.add('text-red-500');
+                    return 0;
+                }
+                const volume = final - initial;
+                calculatedVolumeInput.value = volume.toFixed(2) + ' m³';
+                return volume;
+            };
+
+            initialReadingInput.addEventListener('input', updateCalculatedVolume);
+            finalReadingInput.addEventListener('input', updateCalculatedVolume);
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                // --- Validación Frontend ---
+                const volume = updateCalculatedVolume();
+                if (volume <= 0 && form.elements['final-reading'].value) {
+                    Swal.fire('Error', 'El volumen calculado debe ser mayor a cero. Verifique las lecturas.', 'error');
+                    return;
+                }
+
+                submitButton.disabled = true;
+                submitButton.classList.add('loading');
+
+                const formData = {
+                    driverName: form.elements['driver-name'].value.trim(),
+                    plateNumber: form.elements['plate-number'].value.trim(),
+                    employeeCode: form.elements['employee-code'].value.trim(),
+                    ebap: form.elements['ebap'].value,
+                    initialReading: parseFloat(form.elements['initial-reading'].value),
+                    finalReading: parseFloat(form.elements['final-reading'].value),
+                    loadVolume: volume,
+                    companyType: form.elements['company-type'].value,
+                    companyName: form.elements['company-name'].value.trim(),
+                    characteristics: form.elements['characteristics'].value.trim(),
+                };
+
+                fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'cors',
+                    cache: 'no-cache',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', },
+                    body: JSON.stringify(formData)
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === "success") {
+                        Swal.fire('¡Éxito!', 'El registro ha sido guardado correctamente en la hoja de cálculo.', 'success');
+                        form.reset();
+                        calculatedVolumeInput.value = '';
+                    } else {
+                        throw new Error(data.message || 'Ocurrió un error desconocido.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error en fetch:', error);
+                    Swal.fire('Error', 'No se pudo guardar el registro. Detalles: ' + error.message, 'error');
+                })
+                .finally(() => {
+                    submitButton.disabled = false;
+                    submitButton.classList.remove('loading');
+                });
+            });
+        });
+    </script>
+</body>
+</html>
